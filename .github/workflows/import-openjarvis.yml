@@ -1,0 +1,67 @@
+name: Import Stanford OpenJarvis
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Import official OpenJarvis source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/open-jarvis/OpenJarvis.git /tmp/OpenJarvis
+          cp -a /tmp/OpenJarvis/. .
+          cat > render.yaml <<'YAML'
+          services:
+            - type: web
+              name: openjarvis-gemini
+              runtime: docker
+              plan: free
+              region: singapore
+              dockerfilePath: ./deploy/docker/Dockerfile
+              dockerContext: .
+              dockerCommand: serve --host 0.0.0.0 --port 10000 --engine google --model gemini-2.5-flash
+              healthCheckPath: /health
+              autoDeploy: true
+              envVars:
+                - key: PORT
+                  value: "10000"
+                - key: OPENJARVIS_API_KEY
+                  generateValue: true
+                - key: GOOGLE_API_KEY
+                  sync: false
+                - key: OPENJARVIS_HOME
+                  value: /home/openjarvis/.openjarvis
+          YAML
+          cat > GEMINI_SETUP.md <<'DOC'
+          # OpenJarvis + Gemini cloud setup
+
+          This repository imports the official Apache-2.0 OpenJarvis source from https://github.com/open-jarvis/OpenJarvis.
+
+          ## Deploy
+          1. In Render, choose **New > Blueprint** and connect this GitHub repository.
+          2. Render reads `render.yaml`. When prompted, provide your Gemini API key as `GOOGLE_API_KEY` in Render's secret field. Never commit the key or put it in chat.
+          3. Deploy. The service uses the Google engine and `gemini-2.5-flash`; its API endpoint is protected by the generated `OPENJARVIS_API_KEY`.
+
+          ## Important
+          - The free Render web service may sleep when idle and its filesystem is ephemeral; it is not guaranteed to be always-on and local memory/state may not persist across restarts.
+          - Gemini API usage may incur charges or have quota limits depending on the Google AI account and model availability.
+          - Keep `OPENJARVIS_API_KEY` private too. Do not expose it in a public frontend.
+          - This deploy is a server/API, not a phone-call app by itself.
+          - Source project and documentation: https://github.com/open-jarvis/OpenJarvis and https://open-jarvis.github.io/OpenJarvis/
+          DOC
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to import."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Import official Stanford OpenJarvis with Gemini cloud deployment"
+            git push
+          fi
