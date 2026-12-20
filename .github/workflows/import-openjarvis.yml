@@ -18,7 +18,7 @@ jobs:
         run: |
           set -euo pipefail
           git clone --depth 1 https://github.com/open-jarvis/OpenJarvis.git /tmp/OpenJarvis
-          find /tmp/OpenJarvis -mindepth 1 -maxdepth 1 ! -name .git -exec cp -a {} . \\;
+          tar -C /tmp/OpenJarvis --exclude=.git -cf - . | tar -xf -
           cat > render.yaml <<'YAML'
           services:
             - type: web
