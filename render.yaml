@@ -6,7 +6,7 @@ services:
     region: singapore
     dockerfilePath: ./deploy/docker/Dockerfile
     dockerContext: .
-    dockerCommand: serve --host 0.0.0.0 --port 10000 --engine google --model gemini-2.5-flash
+    dockerCommand: serve --host 0.0.0.0 --port 10000 --engine cloud --model gemini-2.5-flash
     healthCheckPath: /health
     autoDeploy: true
     envVars:
